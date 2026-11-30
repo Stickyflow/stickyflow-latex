@@ -1,4 +1,4 @@
--- stickyflow 0.2.1 for LuaLaTeX, licensed under the Apache License 2.0.
+-- stickyflow 0.2.2 for LuaLaTeX, licensed under the Apache License 2.0.
 -- Built from the sources of stickyflow.js 0.23.2; do not edit, see https://github.com/Stickyflow/stickyflow-latex.
 package.preload['stickyflow-core'] = function(...)
 --[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]

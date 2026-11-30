@@ -130,6 +130,13 @@ goes to a GitHub release and to CTAN. The paper needs the SFL gallery beside thi
 - Shaders and inputs, which only a browser draws.
 - Only the first 3D scene of a figure gets the still picture; further ones are a frame in print.
 
+## Authors
+
+- Dirk Queck, d.queck@stickyflow.org
+- Bruno Costa, b.costa@stickyflow.org
+
+Questions and bug reports are welcome at https://github.com/Stickyflow/stickyflow-latex/issues or by mail.
+
 ## License
 
 Apache License 2.0, see `LICENSE`. The translated core comes from stickyflow.js, which is licensed under the same license.
