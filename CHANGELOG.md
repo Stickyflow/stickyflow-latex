@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.2, 30 November 2026
 
+- The authors and how to reach them stand in the README, the documentation and the package.
 - The zip of the release holds an entry for each folder, as zip and bsdtar write it. Without them `file`, which CTAN runs on every
   upload, took the zip of 0.2.1 for a Microsoft Office document.
 - `npm run pack` reads the zip back before it keeps it: every entry unpacks to its checksum, and `file` has to call it a zip. A
