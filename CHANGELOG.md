@@ -4,6 +4,8 @@
 
 - The zip of the release holds an entry for each folder, as zip and bsdtar write it. Without them `file`, which CTAN runs on every
   upload, took the zip of 0.2.1 for a Microsoft Office document.
+- `npm run pack` reads the zip back before it keeps it: every entry unpacks to its checksum, and `file` has to call it a zip. A
+  zip that fails is not left behind as if it were good.
 
 ## 0.2.1, 27 November 2026
 
