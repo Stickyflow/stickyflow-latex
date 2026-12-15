@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0, 15 December 2026
+
+Built from stickyflow.js 0.28.5.
+
+- A line chart with `categories` names them under its x axis, as a bar chart does. It used to number the steps 0, 1, 2.
+- A stack of bars is rounded only at its ends.
+
 ## 0.2.2, 30 November 2026
 
 - The authors and how to reach them stand in the README, the documentation and the package.
