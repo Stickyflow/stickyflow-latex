@@ -1,5 +1,5 @@
--- stickyflow 0.2.2 for LuaLaTeX, licensed under the Apache License 2.0.
--- Built from the sources of stickyflow.js 0.23.2; do not edit, see https://github.com/Stickyflow/stickyflow-latex.
+-- stickyflow 0.3.0 for LuaLaTeX, licensed under the Apache License 2.0.
+-- Built from the sources of stickyflow.js 0.28.5; do not edit, see https://github.com/Stickyflow/stickyflow-latex.
 package.preload['stickyflow-core'] = function(...)
 --[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
 
@@ -8251,12 +8251,19 @@ function ____exports.repeatNotes(self, blocks, inScene)
                 block.entries,
                 function(____, entry) return entry.type == "block" and ({entry.block}) or ({}) end
             )
-            local ____array_32 = __TS__SparseArrayNew(table.unpack(own))
+            local ____temp_32
+            if block.kind == "Canvas" then
+                ____temp_32 = false
+            else
+                ____temp_32 = inScene or block.kind == "Scene"
+            end
+            local scene = ____temp_32
+            local ____array_33 = __TS__SparseArrayNew(table.unpack(own))
             __TS__SparseArrayPush(
-                ____array_32,
-                table.unpack(____exports.repeatNotes(nil, children, inScene or block.kind == "Scene"))
+                ____array_33,
+                table.unpack(____exports.repeatNotes(nil, children, scene))
             )
-            return {__TS__SparseArraySpread(____array_32)}
+            return {__TS__SparseArraySpread(____array_33)}
         end
     )
 end
@@ -16629,6 +16636,7 @@ local ____lualib = require("lualib_bundle")
 local Set = ____lualib.Set
 local __TS__New = ____lualib.__TS__New
 local __TS__ArrayJoin = ____lualib.__TS__ArrayJoin
+local __TS__ArraySome = ____lualib.__TS__ArraySome
 local __TS__ArrayFilter = ____lualib.__TS__ArrayFilter
 local __TS__Spread = ____lualib.__TS__Spread
 local ____exports = {}
@@ -16671,6 +16679,12 @@ function ____exports.collectUnsupportedChartTypes(self, doc)
     end
     return diagnostics
 end
+local function bindsValues(____, series)
+    return __TS__ArraySome(
+        series.entries,
+        function(____, entry) return entry.type == "binding" and entry.binding.key == "values" end
+    )
+end
 function ____exports.collectEmptySeries(self, doc)
     local diagnostics = {}
     local visit
@@ -16680,7 +16694,7 @@ function ____exports.collectEmptySeries(self, doc)
                 contentChildren(nil, block),
                 function(____, child) return child.kind == "Series" end
             )) do
-                if not directProperties(nil, series):has("values") then
+                if not directProperties(nil, series):has("values") and not bindsValues(nil, series) then
                     diagnostics[#diagnostics + 1] = {severity = "warning", code = "series-without-values", ownerId = series.name, message = ("Series '" .. series.name) .. "' has no values. If this was meant to be an Axis or Rule, it needs that keyword in front of the name — inside data{}, a bare name is read as a Series."}
                 end
             end
@@ -28673,14 +28687,34 @@ local RECT_PROGRAMS = __TS__New(Set, {
     "glassRefraction",
     "grain",
     "worn",
-    "cityMap"
+    "cityMap",
+    "rain",
+    "snow",
+    "wind",
+    "heatGlow",
+    "focusGrid",
+    "spectrumBands",
+    "signalSmear",
+    "prismSmear",
+    "typewriterLayers",
+    "depthGlow"
 })
 local FILLING_PROGRAMS = __TS__New(Set, {
     "horizonGlow",
     "lightStreaks",
     "grain",
     "worn",
-    "cityMap"
+    "cityMap",
+    "rain",
+    "snow",
+    "wind",
+    "heatGlow",
+    "focusGrid",
+    "spectrumBands",
+    "signalSmear",
+    "prismSmear",
+    "typewriterLayers",
+    "depthGlow"
 })
 local function fillsRectangle(____, context)
     return Boolean(
@@ -29488,6 +29522,48 @@ function ____exports.roundedBarPath(self, x, y, width, height, radius)
         return ((((((((("M " .. tostring(x)) .. " ") .. tostring(y)) .. " H ") .. tostring(x + width)) .. " V ") .. tostring(y + height)) .. " H ") .. tostring(x)) .. " Z"
     end
     return ((((((((((((((("M " .. tostring(x + r)) .. " ") .. tostring(y)) .. " H ") .. tostring(x + width - r)) .. " Q ") .. tostring(x + width)) .. " ") .. tostring(y)) .. " ") .. tostring(x + width)) .. " ") .. tostring(y + r)) .. " ") .. ((((((((("V " .. tostring(y + height - r)) .. " Q ") .. tostring(x + width)) .. " ") .. tostring(y + height)) .. " ") .. tostring(x + width - r)) .. " ") .. tostring(y + height)) .. " ") .. ((((((((((((((((((("H " .. tostring(x + r)) .. " Q ") .. tostring(x)) .. " ") .. tostring(y + height)) .. " ") .. tostring(x)) .. " ") .. tostring(y + height - r)) .. " V ") .. tostring(y + r)) .. " Q ") .. tostring(x)) .. " ") .. tostring(y)) .. " ") .. tostring(x + r)) .. " ") .. tostring(y)) .. " Z"
+end
+function ____exports.cornerBarPath(self, x, y, width, height, radius, corners)
+    local r = math.max(
+        0,
+        math.min(radius, width / 2, height / 2)
+    )
+    local tl = corners.topLeft and r or 0
+    local tr = corners.topRight and r or 0
+    local br = corners.bottomRight and r or 0
+    local bl = corners.bottomLeft and r or 0
+    local function turn(____, radius, cx, cy, ex, ey)
+        return radius > 0 and ((((((" Q " .. tostring(cx)) .. " ") .. tostring(cy)) .. " ") .. tostring(ex)) .. " ") .. tostring(ey) or ""
+    end
+    return (((((((("M " .. tostring(x + tl)) .. " ") .. tostring(y)) .. " H ") .. tostring(x + width - tr)) .. turn(
+        nil,
+        tr,
+        x + width,
+        y,
+        x + width,
+        y + tr
+    )) .. (" V " .. tostring(y + height - br)) .. turn(
+        nil,
+        br,
+        x + width,
+        y + height,
+        x + width - br,
+        y + height
+    )) .. (" H " .. tostring(x + bl)) .. turn(
+        nil,
+        bl,
+        x,
+        y + height,
+        x,
+        y + height - bl
+    )) .. ((" V " .. tostring(y + tl)) .. turn(
+        nil,
+        tl,
+        x,
+        y,
+        x + tl,
+        y
+    )) .. " Z"
 end
 function ____exports.barPath(self, x, y, width, height, radius, roundedBottom)
     return roundedBottom and ____exports.roundedBarPath(
@@ -30521,6 +30597,7 @@ do
     local ____barShape = require("core.renderScene.charts.primitives.barShape")
     ____exports.barPath = ____barShape.barPath
     ____exports.barShapePath = ____barShape.barShapePath
+    ____exports.cornerBarPath = ____barShape.cornerBarPath
     ____exports.roundedBarPath = ____barShape.roundedBarPath
 end
 do
@@ -31391,14 +31468,33 @@ return ____exports
  end,
 ["core.renderScene.charts.decorations.numericXAxis"] = function(...) 
 local ____lualib = require("lualib_bundle")
+local __TS__NumberIsInteger = ____lualib.__TS__NumberIsInteger
 local __TS__ArrayMap = ____lualib.__TS__ArrayMap
 local ____exports = {}
+local ______shims = require("core.__shims")
+local __lor = ______shims.__lor
 local ____primitives = require("core.renderScene.charts.primitives.index")
 local chartText = ____primitives.chartText
 local chartTicks = ____primitives.chartTicks
 local mapChartValue = ____primitives.mapChartValue
 local ____layout = require("core.renderScene.charts.decorations.layout")
 local xLabelOffset = ____layout.xLabelOffset
+local function tickText(self, chart, tick)
+    local ____temp_2
+    if chart.chartType == "line" then
+        local ____opt_0 = chart.config
+        ____temp_2 = ____opt_0 and ____opt_0.categories
+    else
+        ____temp_2 = nil
+    end
+    local categories = ____temp_2
+    local at = (tick - chart.axisX.min) / chart.axisX.step
+    return __lor(
+        nil,
+        categories and __TS__NumberIsInteger(at) and categories[at + 1],
+        function() return tostring(tick) end
+    )
+end
 function ____exports.buildNumericXAxisTicks(self, chart, layout, order)
     return __TS__ArrayMap(
         chartTicks(nil, chart.axisX),
@@ -31417,7 +31513,7 @@ function ____exports.buildNumericXAxisTicks(self, chart, layout, order)
                         width = 40,
                         height = 18
                     },
-                    text = tostring(tick),
+                    text = tickText(nil, chart, tick),
                     chart = chart,
                     align = "center"
                 }
@@ -33409,6 +33505,7 @@ local finite = ____scene.finite
 local paint = ____scene.paint
 local ____primitives = require("core.renderScene.charts.primitives.index")
 local CHART_COLORS = ____primitives.CHART_COLORS
+local cornerBarPath = ____primitives.cornerBarPath
 local horizontalRows = ____primitives.horizontalRows
 local mapChartValue = ____primitives.mapChartValue
 local resolveChartShadow = ____primitives.resolveChartShadow
@@ -33472,7 +33569,7 @@ local function barFrame(self, context, rows, seriesIndex, valueIndex, value)
         height = math.max(1, seriesHeight - barGap)
     }
 end
-local function barPath(self, context, frame)
+local function barPath(self, context, frame, seriesIndex)
     local ____context_4 = context
     local chart = ____context_4.chart
     local plot = ____context_4.plot
@@ -33490,13 +33587,27 @@ local function barPath(self, context, frame)
             (config and config.barSegmentSnap) ~= false
         )
     end
-    return roundedBarPath(
+    local radius = config and config.barCornerRadius or 2
+    if not __t(nil, context.stackedMode) or #chart.series < 2 then
+        return roundedBarPath(
+            nil,
+            frame.x,
+            frame.y,
+            frame.width,
+            frame.height,
+            radius
+        )
+    end
+    local start = seriesIndex == 0
+    local ____end = seriesIndex == #chart.series - 1
+    return cornerBarPath(
         nil,
         frame.x,
         frame.y,
         frame.width,
         frame.height,
-        config and config.barCornerRadius or 2
+        radius,
+        {topLeft = start, topRight = ____end, bottomRight = ____end, bottomLeft = start}
     )
 end
 local function markOf(self, context, rows, series, seriesIndex, valueIndex, value)
@@ -33523,7 +33634,7 @@ local function markOf(self, context, rows, series, seriesIndex, valueIndex, valu
         minY = frame.y,
         maxY = frame.y + frame.height
     }
-    local ____barPath_result_26 = barPath(nil, context, frame)
+    local ____barPath_result_26 = barPath(nil, context, frame, seriesIndex)
     local ____opt_16 = series.colors
     return {
         id = ____temp_18,
@@ -33733,6 +33844,7 @@ local ____primitives = require("core.renderScene.charts.primitives.index")
 local barCategoryCount = ____primitives.barCategoryCount
 local barPath = ____primitives.barPath
 local CHART_COLORS = ____primitives.CHART_COLORS
+local cornerBarPath = ____primitives.cornerBarPath
 local resolveChartShadow = ____primitives.resolveChartShadow
 local segmentedBarPath = ____primitives.segmentedBarPath
 local stackedSegment = ____primitives.stackedSegment
@@ -33790,7 +33902,7 @@ local function slotOf(self, context, mode)
         outerSeriesIndex = ____temp_6
     }
 end
-local function pathOf(self, context, x, y, height, slot, radius)
+local function pathOf(self, context, x, y, height, slot, radius, seriesIndex)
     local ____context_11 = context
     local chart = ____context_11.chart
     local plot = ____context_11.plot
@@ -33818,22 +33930,34 @@ local function pathOf(self, context, x, y, height, slot, radius)
         __TS__SparseArrayPush(____array_21, (____opt_19 and ____opt_19.barSegmentSnap) ~= false)
         return ____segmentedBarPath_22(__TS__SparseArraySpread(____array_21))
     end
-    local ____barPath_26 = barPath
-    local ____array_25 = __TS__SparseArrayNew(
+    local ____opt_23 = chart.config
+    local roundedBottom = (____opt_23 and ____opt_23.barRoundedBottom) == true
+    if slot.outerSeriesIndex == nil then
+        return barPath(
+            nil,
+            x,
+            y,
+            slot.barWidth,
+            height,
+            radius,
+            roundedBottom
+        )
+    end
+    local top = seriesIndex == slot.outerSeriesIndex
+    local bottom = roundedBottom and seriesIndex == 0
+    return cornerBarPath(
         nil,
         x,
         y,
         slot.barWidth,
         height,
-        radius
+        slot.cornerRadius,
+        {topLeft = top, topRight = top, bottomRight = bottom, bottomLeft = bottom}
     )
-    local ____opt_23 = chart.config
-    __TS__SparseArrayPush(____array_25, (____opt_23 and ____opt_23.barRoundedBottom) == true)
-    return ____barPath_26(__TS__SparseArraySpread(____array_25))
 end
 local function pushLabel(self, context, layers, series, seriesIndex, valueIndex, slot, frame)
-    local ____context_27 = context
-    local chart = ____context_27.chart
+    local ____context_25 = context
+    local chart = ____context_25.chart
     local config = chart.config
     local visible = barLabelsEnabled(nil, context) and not (config and config.barLabelMaxOnly and not isSeriesMax(nil, series.values, valueIndex)) and ((config and config.barLabelPosition) ~= "axis" or seriesIndex == slot.outerSeriesIndex)
     if not visible then
@@ -33856,9 +33980,9 @@ local function pushLabel(self, context, layers, series, seriesIndex, valueIndex,
     )
 end
 local function markOf(self, context, mode, slot, series, seriesIndex, valueIndex)
-    local ____context_34 = context
-    local chart = ____context_34.chart
-    local plot = ____context_34.plot
+    local ____context_32 = context
+    local chart = ____context_32.chart
+    local plot = ____context_32.plot
     local segment = stackedSegment(
         nil,
         chart,
@@ -33874,15 +33998,15 @@ local function markOf(self, context, mode, slot, series, seriesIndex, valueIndex
         1,
         math.abs(segment.pixelEnd - segment.pixelStart)
     )
-    local ____series_37 = series
-    local ____valueIndex_38 = valueIndex
-    local ____radius_39 = radius
-    local ____opt_35 = series.colors
+    local ____series_35 = series
+    local ____valueIndex_36 = valueIndex
+    local ____radius_37 = radius
+    local ____opt_33 = series.colors
     return {
-        series = ____series_37,
-        valueIndex = ____valueIndex_38,
-        radius = ____radius_39,
-        color = ____opt_35 and ____opt_35[valueIndex + 1] or series.color or CHART_COLORS[seriesIndex % #CHART_COLORS + 1],
+        series = ____series_35,
+        valueIndex = ____valueIndex_36,
+        radius = ____radius_37,
+        color = ____opt_33 and ____opt_33[valueIndex + 1] or series.color or CHART_COLORS[seriesIndex % #CHART_COLORS + 1],
         x = x,
         y = y,
         height = height,
@@ -33893,39 +34017,40 @@ local function markOf(self, context, mode, slot, series, seriesIndex, valueIndex
             y,
             height,
             slot,
-            radius
+            radius,
+            seriesIndex
         ),
         column = {x = x, y = plot.y, width = slot.barWidth, height = plot.height}
     }
 end
 local function segmentNodes(self, context, mark)
-    local ____context_40 = context
-    local chart = ____context_40.chart
-    local plot = ____context_40.plot
-    local bounds = ____context_40.bounds
-    local diagnostics = ____context_40.diagnostics
-    local nextOrder = ____context_40.nextOrder
-    local ____mark_41 = mark
-    local series = ____mark_41.series
-    local valueIndex = ____mark_41.valueIndex
-    local path = ____mark_41.path
+    local ____context_38 = context
+    local chart = ____context_38.chart
+    local plot = ____context_38.plot
+    local bounds = ____context_38.bounds
+    local diagnostics = ____context_38.diagnostics
+    local nextOrder = ____context_38.nextOrder
+    local ____mark_39 = mark
+    local series = ____mark_39.series
+    local valueIndex = ____mark_39.valueIndex
+    local path = ____mark_39.path
     local fill = paint(nil, mark.color, diagnostics, chart.id)
-    local ____paint_45 = paint
-    local ____lor_44 = __lor
-    local ____opt_42 = chart.config
-    local stroke = ____paint_45(
+    local ____paint_43 = paint
+    local ____lor_42 = __lor
+    local ____opt_40 = chart.config
+    local stroke = ____paint_43(
         nil,
-        ____lor_44(
+        ____lor_42(
             nil,
-            ____opt_42 and ____opt_42.barBorderColor,
+            ____opt_40 and ____opt_40.barBorderColor,
             function() return "#000000" end
         ),
         diagnostics,
         chart.id
     )
-    local ____finite_48 = finite
-    local ____opt_46 = chart.config
-    local strokeWidth = ____finite_48(nil, ____opt_46 and ____opt_46.barBorderWidth, 0)
+    local ____finite_46 = finite
+    local ____opt_44 = chart.config
+    local strokeWidth = ____finite_46(nil, ____opt_44 and ____opt_44.barBorderWidth, 0)
     local shadow = resolveChartShadow(nil, chart.shadowStyle)
     local nodes = {}
     if shadow then
@@ -33954,29 +34079,29 @@ local function segmentNodes(self, context, mark)
             path
         )
     )
-    local ____temp_55 = (((("chart-bar-" .. chart.id) .. "-") .. series.id) .. "-") .. tostring(valueIndex)
-    local ____nextOrder_result_56 = nextOrder(nil)
-    local ____bounds_57 = bounds
-    local ____path_58 = path
-    local ____series_id_51 = series.id
-    local ____valueIndex_52 = valueIndex
-    local ____mark_radius_53 = mark.radius
-    local ____seriesValueColorProp_result_54 = seriesValueColorProp(nil, series.id, valueIndex)
-    local ____opt_49 = series.colors
+    local ____temp_53 = (((("chart-bar-" .. chart.id) .. "-") .. series.id) .. "-") .. tostring(valueIndex)
+    local ____nextOrder_result_54 = nextOrder(nil)
+    local ____bounds_55 = bounds
+    local ____path_56 = path
+    local ____series_id_49 = series.id
+    local ____valueIndex_50 = valueIndex
+    local ____mark_radius_51 = mark.radius
+    local ____seriesValueColorProp_result_52 = seriesValueColorProp(nil, series.id, valueIndex)
+    local ____opt_47 = series.colors
     nodes[#nodes + 1] = {
         type = "path",
-        id = ____temp_55,
-        order = ____nextOrder_result_56,
-        bounds = ____bounds_57,
-        d = ____path_58,
+        id = ____temp_53,
+        order = ____nextOrder_result_54,
+        bounds = ____bounds_55,
+        d = ____path_56,
         detail = {
             of = "chartValue",
-            series = ____series_id_51,
-            valueIndex = ____valueIndex_52,
+            series = ____series_id_49,
+            valueIndex = ____valueIndex_50,
             mark = "bar",
-            radius = ____mark_radius_53,
-            colorProp = ____seriesValueColorProp_result_54,
-            hasColorOverride = (____opt_49 and ____opt_49[valueIndex + 1]) ~= nil
+            radius = ____mark_radius_51,
+            colorProp = ____seriesValueColorProp_result_52,
+            hasColorOverride = (____opt_47 and ____opt_47[valueIndex + 1]) ~= nil
         },
         prop = seriesValueProp(nil, series.id, valueIndex),
         style = {fill = fill, stroke = stroke, strokeWidth = strokeWidth, innerShadow = shadow}
@@ -33984,8 +34109,8 @@ local function segmentNodes(self, context, mark)
     return nodes
 end
 local function pushSegment(self, context, mode, layers, slot, series, seriesIndex, valueIndex)
-    local ____context_59 = context
-    local chart = ____context_59.chart
+    local ____context_57 = context
+    local chart = ____context_57.chart
     local mark = markOf(
         nil,
         context,
@@ -34021,12 +34146,12 @@ local function pushSegment(self, context, mode, layers, slot, series, seriesInde
         slot,
         frame
     )
-    local ____finite_62 = finite
-    local ____opt_60 = chart.config
-    local glow = ____finite_62(nil, ____opt_60 and ____opt_60.barGlow, 0)
+    local ____finite_60 = finite
+    local ____opt_58 = chart.config
+    local glow = ____finite_60(nil, ____opt_58 and ____opt_58.barGlow, 0)
     if glow > 0 then
-        local ____layers_glows_63 = layers.glows
-        ____layers_glows_63[#____layers_glows_63 + 1] = createBarGlowNode(
+        local ____layers_glows_61 = layers.glows
+        ____layers_glows_61[#____layers_glows_61 + 1] = createBarGlowNode(
             nil,
             context,
             (((("chart-bar-glow-" .. chart.id) .. "-") .. series.id) .. "-") .. tostring(valueIndex),
@@ -34037,8 +34162,8 @@ local function pushSegment(self, context, mode, layers, slot, series, seriesInde
     end
 end
 function ____exports.renderStackedBars(self, context, mode)
-    local ____context_64 = context
-    local chart = ____context_64.chart
+    local ____context_62 = context
+    local chart = ____context_62.chart
     local layers = {tracks = {}, bars = {}, glows = {}, labels = {}}
     local slot = slotOf(nil, context, mode)
     local valueCount = barCategoryCount(nil, chart)
@@ -34063,20 +34188,20 @@ function ____exports.renderStackedBars(self, context, mode)
             valueIndex = valueIndex + 1
         end
     end
-    local ____array_65 = __TS__SparseArrayNew(table.unpack(layers.tracks))
+    local ____array_63 = __TS__SparseArrayNew(table.unpack(layers.tracks))
     __TS__SparseArrayPush(
-        ____array_65,
+        ____array_63,
         table.unpack(layers.bars)
     )
     __TS__SparseArrayPush(
-        ____array_65,
+        ____array_63,
         table.unpack(layers.glows)
     )
     __TS__SparseArrayPush(
-        ____array_65,
+        ____array_63,
         table.unpack(layers.labels)
     )
-    return {__TS__SparseArraySpread(____array_65)}
+    return {__TS__SparseArraySpread(____array_63)}
 end
 return ____exports
  end,
